@@ -4,6 +4,7 @@ import {cleanText, dbError, type Task, type TaskList} from '../model';
 import {useToast} from '../ui/Toast';
 
 const SELECT = 'id,user_id,name,created_at,tasks(id,list_id,text,done,created_at)';
+export const UNDO_MS = 5000;
 const must = <T,>(r: {data: T; error: unknown}) => { if (r.error) throw r.error; return r.data; };
 
 /**
@@ -104,11 +105,57 @@ export function useWorkspace(client: SupabaseClient, userId: string) {
       () => mapTask(task.list_id, task.id, t => ({...t, text: task.text})))) ?? false;
   }
 
-  async function deleteTask(task: Task) {
+  // Deleted tasks wait a few seconds before the server delete, so Undo can bring them back.
+  const pendingDeletes = useRef(new Map<string, {task: Task; timer: ReturnType<typeof setTimeout>}>());
+
+  const commitDelete = useCallback(async (task: Task) => {
+    pendingDeletes.current.delete(task.id);
+    try {
+      must(await client.from('tasks').delete().eq('id', task.id).select('id').single());
+    } catch (e) {
+      setLists(ls => ls.map(l => (l.id === task.list_id && !l.tasks.some(t => t.id === task.id) ? {...l, tasks: [...l.tasks, task]} : l)));
+      toast('error', dbError(e));
+    }
+  }, [client, toast]);
+
+  function deleteTask(task: Task) {
+    if (task.id.startsWith('temp-') || pendingDeletes.current.has(task.id)) return;
     mapTask(task.list_id, task.id, () => null);
-    await run(task.id, async () => { must(await client.from('tasks').delete().eq('id', task.id).select('id').single()); },
-      () => mapList(task.list_id, l => ({...l, tasks: [...l.tasks, task]})), 'Task deleted');
+    const timer = setTimeout(() => void commitDelete(task), UNDO_MS);
+    pendingDeletes.current.set(task.id, {task, timer});
+    toast('ok', 'Task deleted', {duration: UNDO_MS, action: {label: 'Undo', onClick: () => undoDelete(task.id)}});
   }
+
+  function undoDelete(id: string) {
+    const pending = pendingDeletes.current.get(id);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingDeletes.current.delete(id);
+    mapList(pending.task.list_id, l => ({...l, tasks: [...l.tasks, pending.task]}));
+  }
+
+  /** Sends any deletes still waiting on Undo, e.g. before signing out or leaving the page. */
+  const flushDeletes = useCallback(() => {
+    for (const {task, timer} of pendingDeletes.current.values()) { clearTimeout(timer); void commitDelete(task); }
+  }, [commitDelete]);
+
+  useEffect(() => {
+    // Closing or reloading with a delete still waiting on Undo: send it now, and ask the browser
+    // to confirm leaving so the request has time to go out instead of being cancelled.
+    const beforeUnload = (e: BeforeUnloadEvent) => {
+      if (!pendingDeletes.current.size) return;
+      flushDeletes();
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    window.addEventListener('pagehide', flushDeletes);
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      window.removeEventListener('pagehide', flushDeletes);
+      flushDeletes();
+    };
+  }, [flushDeletes]);
 
   async function clearCompleted(list: TaskList) {
     const removed = list.tasks.filter(t => t.done);
@@ -118,7 +165,7 @@ export function useWorkspace(client: SupabaseClient, userId: string) {
       () => mapList(list.id, l => ({...l, tasks: [...l.tasks, ...removed]})), `Cleared ${removed.length} completed ${removed.length === 1 ? 'task' : 'tasks'}`);
   }
 
-  return {lists, loading, loadError, reload: load, isPending, createList, renameList, deleteList, addTask, toggleTask, editTask, deleteTask, clearCompleted};
+  return {lists, loading, loadError, reload: load, isPending, createList, renameList, deleteList, addTask, toggleTask, editTask, deleteTask, undoDelete, flushDeletes, clearCompleted};
 }
 
 export type WorkspaceApi = ReturnType<typeof useWorkspace>;

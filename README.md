@@ -8,33 +8,36 @@ A calm, private to-do list. Sign up, create lists, add tasks and tick them off o
 ## What's included
 
 **Accounts**
-- Sign up with email and password, with password confirmation and email-format checks before anything is sent.
+- Sign up with your name, email and password, with password confirmation and email-format checks before anything is sent. The overview greets you by name, and you can change it in Settings.
 - Clear messages for empty fields, a wrong password, an existing account and an unconfirmed email.
 - The session survives a refresh and lasts until you sign out or it expires.
 - Signing out clears all list data from the page. Signed-out visitors only ever see the sign-in screen.
 
 **Lists**
 - Create, rename and delete lists. Deleting asks for confirmation and says how many tasks go with it.
-- The overview shows overall progress as a ring, open and completed totals, and a progress bar for every list.
+- The overview shows overall progress as a ring, open and completed totals, a chart of tasks added this week, the tasks waiting longest, and a card for every list with its next open tasks.
+- On wide screens a list opens with a details panel: progress, a 7-day chart, when the list was created, its oldest open task, and the list actions. The panel can be hidden from the toolbar.
 - The sidebar shows each list with its progress and open count. On a phone, lists open from the title bar.
 - The selected list is kept in the address (`?list=…`), so refresh and the back button keep your place.
 
 **Tasks**
 - Add a task with Return or the Add button. Edit it in place: double-click the text or use the pencil, then Return saves and Escape cancels.
 - Tick a task to complete it and tick again to reopen it. Completed tasks are struck through and moved to a separate, collapsible Completed section below open tasks.
-- Delete a task, or clear all completed tasks in a list after a confirmation.
+- Delete a task and undo it from the message that appears for 5 seconds, or clear all completed tasks in a list after a confirmation.
 - Filter by All, Open or Done, with counts.
 
 **Feel**
 - Changes appear immediately. If the server rejects one, it is undone and a message explains why, so the screen never shows something that wasn't saved.
 - Only the row being changed is busy, not the whole page, and double clicks can't send the same change twice.
-- Follows the system light or dark mode. Works with the keyboard throughout: dialogs trap focus, close with Escape and return focus to where you were. Icon buttons have screen-reader labels.
+- Light by default, with a dark mode switch in the toolbar and a Light / Dark / Automatic choice in Settings. The choice is remembered and applied before the page draws, so there is no flash.
+- Search with ⌘K (Ctrl+K on Windows): jump to any list or task, or run an action such as New list or Sign out. `/` jumps to the add-task field and `N` starts a new list.
+- Works with the keyboard throughout: dialogs trap focus, close with Escape and return focus to where you were. Icon buttons have screen-reader labels, and motion and translucency respect the system's reduce-motion and reduce-transparency settings.
 
 ## Stack and hosting
 
 | Part | Choice |
 | --- | --- |
-| Front end | React 19, TypeScript, Vite, Tailwind CSS, Lucide icons |
+| Front end | React 19, TypeScript, Vite, Tailwind CSS, Lucide icons. Type uses the system font (SF Pro on Apple devices), with Inter bundled for other platforms. |
 | Auth and database | Supabase Auth (email and password) and Supabase PostgreSQL with row-level security |
 | Hosting | Vercel (static build served over HTTPS) |
 | Tests | Vitest, Testing Library, PGlite (a real PostgreSQL in the test process) |
@@ -92,10 +95,12 @@ npm run preview   # serve the production build locally
 
 ## Tests
 
-`npm test` runs 32 tests:
+`npm test` runs 43 tests:
 
 - **Model** (19): open counts, open-before-done ordering, progress for empty and full lists, filters, input trimming and limits, email and sign-up form checks, friendly auth and database messages.
-- **Sign-in screen** (7, with a mocked Supabase client): empty fields, malformed email, wrong password, mismatched passwords, duplicate accounts (both when Supabase reports them and when email confirmation hides them), and the "check your inbox" step.
+- **Helpers** (7): display names and their email fallback, search matching, the weekly activity counts, "how long ago" wording, and light-by-default appearance.
+- **Sign-in screen** (9, with a mocked Supabase client): empty fields, malformed email, wrong password, mismatched passwords, a missing name, the name being sent with sign-up, duplicate accounts (both when Supabase reports them and when email confirmation hides them), and the "check your inbox" step.
+- **Undo** (2): a deleted task comes back with Undo and is never deleted on the server, and is deleted once the undo window passes.
 - **Row-level security** (6): runs the real migration in PGlite and checks that one user can't read, edit, delete or insert into another's lists and tasks, can't forge ownership or move tasks between owners, and that deleting a list deletes its tasks.
 
 `npm run test:integration` runs the same isolation checks against a real, **disposable** Supabase project. Put its URL, publishable key and service-role key in `.env.test` (see `.env.test.example`); the script creates two throwaway users and removes them afterwards. Don't run it against production.
@@ -109,4 +114,5 @@ A judge account with sample lists and a mix of open and completed tasks is provi
 - Email confirmation uses Supabase's built-in mailer unless a custom SMTP provider is configured, and the built-in mailer only sends a few emails an hour.
 - Changes made on another device appear after a refresh. There is no live sync.
 - No password reset, list sharing, due dates or drag-to-reorder yet.
+- Accounts created before names were added are greeted by the first part of their email address until they set a name in Settings.
 - Tasks have no "last updated" time, because the schema only records when they were created.

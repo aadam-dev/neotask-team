@@ -51,13 +51,13 @@ export function Dialog({open, onClose, title, description, children, locked}: {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="pb-safe relative w-full max-w-[440px] animate-sheet rounded-t-[20px] bg-surface p-5 shadow-float sm:animate-rise sm:rounded-[20px] sm:p-6 dark:bg-raised"
+        className="pb-safe relative w-full max-w-[var(--dialog-w,440px)] animate-sheet rounded-t-[20px] bg-surface p-5 shadow-float sm:animate-rise sm:rounded-[20px] sm:p-6 dark:bg-raised"
       >
         <div className="mx-auto mb-3 h-1 w-9 rounded-full bg-fill/30 sm:hidden" aria-hidden />
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} className="font-display text-[19px] font-semibold tracking-[-0.01em]">{title}</h2>
-            {description ? <div id={descId} className="mt-1.5 text-[14px] leading-relaxed text-secondary">{description}</div> : null}
+            <h2 id={titleId} className="font-display text-title3">{title}</h2>
+            {description ? <div id={descId} className="mt-1.5 text-subhead text-secondary">{description}</div> : null}
           </div>
           <IconButton label="Close" onClick={onClose} disabled={locked} className="-mr-2 -mt-1.5"><X /></IconButton>
         </div>

@@ -27,8 +27,8 @@ function NameForm({initial, submitLabel, busy, onCancel, onSubmit}: {
         onChange={e => { setName(e.target.value); setError(''); }}
       />
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="secondary" size="lg" className="sm:h-9 sm:px-4 sm:text-[14px]" disabled={busy} onClick={onCancel}>Cancel</Button>
-        <Button type="submit" size="lg" className="sm:h-9 sm:px-4 sm:text-[14px]" loading={busy}>{submitLabel}</Button>
+        <Button variant="secondary" size="lg" className="sm:h-9 sm:px-4 sm:text-subhead" disabled={busy} onClick={onCancel}>Cancel</Button>
+        <Button type="submit" size="lg" className="sm:h-9 sm:px-4 sm:text-subhead" loading={busy}>{submitLabel}</Button>
       </div>
     </form>
   );

@@ -21,12 +21,14 @@ export function cleanText(value:string,max:number,label:string){
 
 export const isEmail = (value:string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 
-export type AuthForm = {email:string;password:string;confirm?:string};
-export type AuthErrors = Partial<Record<'email'|'password'|'confirm',string>>;
+export type AuthForm = {name?:string;email:string;password:string;confirm?:string};
+export type AuthErrors = Partial<Record<'name'|'email'|'password'|'confirm',string>>;
 
 /** Client-side checks run before anything is sent to the server. */
 export function validateAuth(form:AuthForm,signup:boolean):AuthErrors{
   const e:AuthErrors={};
+  if(signup&&!form.name?.trim()) e.name='Enter your name.';
+  else if(signup&&(form.name?.trim().length??0)>60) e.name='Use 60 characters or fewer.';
   if(!form.email.trim()) e.email='Enter your email address.';
   else if(!isEmail(form.email)) e.email='Enter a valid email address, like name@example.com.';
   if(!form.password) e.password='Enter your password.';
@@ -58,4 +60,50 @@ export function dbError(error:unknown){
 
 export function greeting(hour:number){
   return hour<5?'Good evening':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
+}
+
+type UserLike = {email?: string | null; user_metadata?: Record<string, unknown> | null};
+
+/** The name to greet someone by: what they gave at sign-up, else a tidy version of their email name. */
+export function displayName(user: UserLike) {
+  const given = user.user_metadata?.full_name;
+  if (typeof given === 'string' && given.trim()) return given.trim();
+  const local = (user.email ?? '').split('@')[0].replace(/[._-]+/g, ' ').replace(/\d+/g, ' ').trim();
+  return local ? local.replace(/\b\w/g, ch => ch.toUpperCase()) : '';
+}
+
+export const firstName = (user: UserLike) => displayName(user).split(/\s+/)[0] ?? '';
+
+export function initials(user: UserLike) {
+  const parts = displayName(user).split(/\s+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0]?.slice(0, 1) ?? (user.email ?? '?').slice(0, 1)).toUpperCase();
+}
+
+/** Case- and accent-insensitive match on every word of the query, for the command palette. */
+export function matches(text: string, query: string) {
+  const norm = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const hay = norm(text);
+  return norm(query).split(/\s+/).filter(Boolean).every(word => hay.includes(word));
+}
+
+/** Count of tasks created on each of the last `days` days, oldest first. */
+export function addedPerDay(tasks: Task[], days = 7, now = new Date()) {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (days - 1));
+  const counts = Array.from({length: days}, (_, i) => ({date: new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), count: 0}));
+  for (const t of tasks) {
+    const d = new Date(t.created_at);
+    const i = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - start.getTime()) / 86400000);
+    if (i >= 0 && i < days) counts[i].count++;
+  }
+  return counts;
+}
+
+/** "today", "yesterday", "3 days ago", "2 weeks ago" … */
+export function ago(iso: string, now = new Date()) {
+  const days = Math.floor((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - new Date(new Date(iso).toDateString()).getTime()) / 86400000);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 14) return days + ' days ago';
+  if (days < 60) return Math.floor(days / 7) + ' weeks ago';
+  return Math.floor(days / 30) + ' months ago';
 }

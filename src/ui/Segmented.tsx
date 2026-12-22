@@ -35,10 +35,10 @@ export function Segmented<T extends string>({value, onChange, options, label, cl
             tabIndex={on ? 0 : -1}
             data-value={o.value}
             onClick={() => onChange(o.value)}
-            className={cx('relative z-10 flex h-7 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium transition-colors', on ? 'text-label' : 'text-secondary hover:text-label')}
+            className={cx('relative z-10 flex h-7 items-center justify-center gap-1.5 rounded-lg px-3 text-footnote font-medium transition-colors', on ? 'text-label' : 'text-secondary hover:text-label')}
           >
             {o.label}
-            {o.count !== undefined ? <span className="tabular text-[12px] text-tertiary">{o.count}</span> : null}
+            {o.count !== undefined ? <span className="tabular text-caption text-tertiary">{o.count}</span> : null}
           </button>
         );
       })}

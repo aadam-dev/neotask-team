@@ -23,7 +23,7 @@ describe('Validation',()=>{
   expect(validateAuth({email:'a@b.co',password:'short'},false)).toEqual({});
   expect(validateAuth({email:'a@b.co',password:'short',confirm:'short'},true).password).toMatch(/8 characters/);
   expect(validateAuth({email:'a@b.co',password:'longenough',confirm:'other'},true).confirm).toMatch(/do not match/);
-  expect(validateAuth({email:'a@b.co',password:'longenough',confirm:'longenough'},true)).toEqual({});
+  expect(validateAuth({name:'Ada',email:'a@b.co',password:'longenough',confirm:'longenough'},true)).toEqual({});
  });
 });
 describe('Auth messages',()=>{

@@ -22,7 +22,7 @@ export default function App() {
       <main className="grid min-h-dvh place-items-center bg-canvas p-5">
         <div className="max-w-md rounded-[20px] bg-surface p-8 shadow-card">
           <LogoMark className="size-12" />
-          <h1 className="mt-5 font-display text-[22px] font-semibold tracking-[-0.02em]">Connect your Supabase project</h1>
+          <h1 className="mt-5 text-title2">Connect your Supabase project</h1>
           <p className="mt-2 text-secondary">NeoTask needs a database and sign-in service. Set the project URL and publishable key described in the README, then restart or redeploy.</p>
         </div>
       </main>

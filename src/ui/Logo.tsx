@@ -16,7 +16,7 @@ export function Wordmark({className}: {className?: string}) {
   return (
     <span className={cx('inline-flex items-center gap-2.5', className)}>
       <LogoMark />
-      <span className="font-display text-[17px] font-semibold tracking-[-0.02em]">NeoTask</span>
+      <span className="font-display text-headline tracking-[-0.02em]">NeoTask</span>
     </span>
   );
 }
